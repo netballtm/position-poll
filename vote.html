@@ -42,6 +42,11 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body.loading header { visibility: hidden; }
+/* Club header band in the club's dark home background (like the app's home screen) */
+body.has-hero header { background: var(--hero); padding: 20px 18px; border-radius: 14px; }
+body.has-hero header h1 { color: var(--on-hero); }
+body.has-hero header .eyebrow { color: var(--hero-accent); }
+body.has-hero header .lede { color: var(--on-hero); opacity: .82; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
 .wrap { max-width: 640px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top, 0px)) 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 22px; }
@@ -80,7 +85,7 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 500 15px var(--body); padding: 9px 15px; border-radius: 999px; cursor: pointer; }
-.chip[aria-pressed="true"] { background: var(--violet-soft); border-color: var(--violet); }
+.chip[aria-pressed="true"] { background: var(--violet-soft); border-color: var(--chip-border, var(--violet)); }
 .summary { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: .03em; margin: 0; }
 .summary .p { color: var(--violet); } .summary .s { color: var(--second-text, var(--second)); }
 
@@ -91,16 +96,16 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
 .slot .w { font-size: 12px; color: var(--muted); }
 .slot .who { font-weight: 600; font-size: 14px; min-height: 21px; overflow-wrap: anywhere; }
 .slot.filled { border-style: solid; }
-.slot.s3.filled { border-color: var(--v3); } .slot.s3 .n { color: var(--v3); }
-.slot.s2.filled { border-color: var(--v2); } .slot.s2 .n { color: var(--v2); }
-.slot.s1.filled { border-color: var(--v1); } .slot.s1 .n { color: var(--v1); }
+.slot.s3.filled { border-color: var(--v3); } .slot.s3 .n { color: var(--v3-text, var(--v3)); }
+.slot.s2.filled { border-color: var(--v2); } .slot.s2 .n { color: var(--v2-text, var(--v2)); }
+.slot.s1.filled { border-color: var(--v1); } .slot.s1 .n { color: var(--v1-text, var(--v1)); }
 .players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pl { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 500 15px var(--body); padding: 12px 12px; border-radius: 10px; cursor: pointer; text-align: left; min-width: 0; -webkit-tap-highlight-color: transparent; }
 .pl:disabled { opacity: .4; cursor: not-allowed; }
 .pl .badge { font-family: var(--display); font-weight: 800; font-size: 18px; min-width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--on-violet); }
-.pl[data-v="3"] { border-color: var(--v3); } .pl[data-v="3"] .badge { background: var(--v3); }
-.pl[data-v="2"] { border-color: var(--v2); } .pl[data-v="2"] .badge { background: var(--v2); }
-.pl[data-v="1"] { border-color: var(--v1); } .pl[data-v="1"] .badge { background: var(--v1); }
+.pl[data-v="3"] { border-color: var(--v3); } .pl[data-v="3"] .badge { background: var(--v3); color: var(--on-v3, var(--on-violet)); }
+.pl[data-v="2"] { border-color: var(--v2); } .pl[data-v="2"] .badge { background: var(--v2); color: var(--on-v2, var(--on-violet)); }
+.pl[data-v="1"] { border-color: var(--v1); } .pl[data-v="1"] .badge { background: var(--v1); color: var(--on-v1, var(--on-violet)); }
 .linkbtn { background: none; border: 0; color: var(--violet); font: 600 14px var(--body); padding: 0; cursor: pointer; align-self: flex-start; }
 .how { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
 
@@ -268,10 +273,15 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
   }
 
   // ---------- Club colours ----------
-  // Uses the colours from the club's settings in the app. The page's own
-  // purple stays as the fallback if a club hasn't set any.
+  // Uses the club's colours from Club Settings in the app, the same way the
+  // app does: main colour for headings/text, button colour for buttons, the
+  // dark home background for the header band (and the page in dark mode).
+  // If the main colour is black/white/grey (e.g. Cardinia Tigers' black),
+  // the button colour (their yellow) is used for highlights instead, so the
+  // page isn't all grey. The page's own purple is the fallback.
   var clubColours = null;
   var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var WHITE = [255, 255, 255], BLACK = [0, 0, 0], INK = "#1e1a2b", DARK_BG = [21, 18, 29];
 
   function hexToRgb(h) {
     if (!/^#[0-9a-f]{6}$/i.test(h || "")) return null;
@@ -280,73 +290,110 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
   function rgbToHex(c) {
     return "#" + c.map(function (v) { return Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0"); }).join("");
   }
-  // amount 0 = colour a, 1 = colour b
-  function mix(a, b, amount) {
-    return rgbToHex([0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * amount; }));
-  }
-  function distance(a, b) {
-    return Math.sqrt([0, 1, 2].reduce(function (t, i) { return t + Math.pow(a[i] - b[i], 2); }, 0));
-  }
-  // Colour for "second position": the club's button colour if it's clearly
-  // different from the main colour, otherwise teal, otherwise orange.
-  function secondColour(primary, button) {
-    var TEAL = [15, 123, 116], ORANGE = [194, 87, 12];
-    if (button && distance(button, primary) > 100) return button;
-    if (distance(TEAL, primary) > 100) return TEAL;
-    return ORANGE;
-  }
+  // amount 0 = colour a, 1 = colour b; returns [r,g,b]
+  function mix(a, b, amount) { return [0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * amount; }); }
   function luminance(c) {
     var v = c.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
+  function saturation(c) {
+    var mx = Math.max.apply(null, c), mn = Math.min.apply(null, c);
+    return mx === 0 ? 0 : (mx - mn) / mx;
+  }
+  function distance(a, b) {
+    return Math.sqrt([0, 1, 2].reduce(function (t, i) { return t + Math.pow(a[i] - b[i], 2); }, 0));
+  }
+  function textOn(c) { return luminance(c) > 0.45 ? INK : "#ffffff"; }
+  // Readable as text on a light page: darken pale colours (e.g. yellow)
+  function textOnLight(c) { return luminance(c) > 0.35 ? mix(c, BLACK, 0.5) : c; }
+  // Readable as text/fill on a dark page: lighten dark colours
+  function brightForDark(c) { return luminance(c) < 0.2 ? mix(c, WHITE, 0.5) : c; }
 
   function paintClubColours() {
     var root = document.documentElement.style;
-    ["--violet", "--violet-soft", "--on-violet", "--v3", "--v2", "--v1", "--btn", "--on-btn", "--bg", "--second", "--on-second", "--second-text"]
-      .forEach(function (k) { root.removeProperty(k); });
+    ["--violet", "--violet-soft", "--on-violet", "--chip-border",
+     "--v3", "--v2", "--v1", "--v3-text", "--v2-text", "--v1-text", "--on-v3", "--on-v2", "--on-v1",
+     "--btn", "--on-btn", "--second", "--on-second", "--second-text",
+     "--bg", "--surface", "--line", "--fg", "--muted",
+     "--hero", "--on-hero", "--hero-accent"].forEach(function (k) { root.removeProperty(k); });
+    document.body.classList.remove("has-hero");
     if (!clubColours) return;
 
-    var WHITE = [255, 255, 255], DARK_BG = [21, 18, 29], INK = "#1e1a2b";
     var primary = hexToRgb(clubColours.primary);
+    if (!primary) return;
     var button = hexToRgb(clubColours.button) || primary;
+    var home = hexToRgb(clubColours.home_bg);
     var lightBg = hexToRgb(clubColours.light_bg);
     var dark = darkQuery && darkQuery.matches;
-    if (!primary) return;
+
+    // Highlight colour (vote boxes, selected options)
+    var neutralMain = saturation(primary) < 0.15;
+    var highlight = (neutralMain && saturation(button) >= 0.25) ? button : primary;
+    // Second-position colour: clearly different from the main-position colour
+    // (candidates are compared as they'll actually appear, after any
+    //  dark-mode lightening, so the two never end up looking the same)
+    function secondFor(mainPos, adjust) {
+      var TEAL = [15, 123, 116], ORANGE = [194, 87, 12];
+      var options = [button, TEAL, ORANGE].map(adjust);
+      for (var i = 0; i < options.length; i++) {
+        if (distance(options[i], mainPos) > 100) return options[i];
+      }
+      return options[2];
+    }
+    function setVotes(v3, base) {
+      var v2 = mix(v3, base, 0.3), v1 = mix(v3, base, 0.55);
+      [["3", v3], ["2", v2], ["1", v1]].forEach(function (x) {
+        root.setProperty("--v" + x[0], rgbToHex(x[1]));
+        root.setProperty("--on-v" + x[0], textOn(x[1]));
+        root.setProperty("--v" + x[0] + "-text", rgbToHex(dark ? x[1] : textOnLight(x[1])));
+      });
+    }
 
     if (!dark) {
-      // Very pale primary colours can't be read on a light page: darken them
-      var p = luminance(primary) > 0.45 ? hexToRgb(mix(primary, [0, 0, 0], 0.45)) : primary;
-      root.setProperty("--violet", rgbToHex(p));
-      root.setProperty("--violet-soft", mix(p, WHITE, 0.88));
-      root.setProperty("--on-violet", luminance(p) > 0.5 ? INK : "#ffffff");
-      root.setProperty("--v3", rgbToHex(p));
-      root.setProperty("--v2", mix(p, WHITE, 0.3));
-      root.setProperty("--v1", mix(p, WHITE, 0.55));
-      if (button) {
-        root.setProperty("--btn", rgbToHex(button));
-        root.setProperty("--on-btn", luminance(button) > 0.5 ? INK : "#ffffff");
-      }
-      if (lightBg && luminance(lightBg) > 0.75) root.setProperty("--bg", rgbToHex(lightBg));
-      var sec = secondColour(p, hexToRgb(clubColours.button));
+      // Main colour: very pale ones can't be read on a light page
+      var main = luminance(primary) > 0.45 ? mix(primary, BLACK, 0.45) : primary;
+      root.setProperty("--violet", rgbToHex(main));
+      root.setProperty("--on-violet", textOn(main));
+      root.setProperty("--violet-soft", rgbToHex(mix(highlight, WHITE, 0.82)));
+      root.setProperty("--chip-border", rgbToHex(highlight === button && neutralMain ? textOnLight(highlight) : main));
+      setVotes(highlight, WHITE);
+      root.setProperty("--btn", rgbToHex(button));
+      root.setProperty("--on-btn", textOn(button));
+      var sec = secondFor(main, function (c) { return c; });
       root.setProperty("--second", rgbToHex(sec));
-      root.setProperty("--on-second", luminance(sec) > 0.5 ? INK : "#ffffff");
-      // pale colours (e.g. yellow) are too faint as text on white: darken for text only
-      root.setProperty("--second-text", luminance(sec) > 0.4 ? mix(sec, [0, 0, 0], 0.45) : rgbToHex(sec));
+      root.setProperty("--on-second", textOn(sec));
+      root.setProperty("--second-text", rgbToHex(textOnLight(sec)));
+      if (lightBg && luminance(lightBg) > 0.75) root.setProperty("--bg", rgbToHex(lightBg));
+      // Header band in the club's dark home background
+      if (home && luminance(home) < 0.12) {
+        root.setProperty("--hero", rgbToHex(home));
+        root.setProperty("--on-hero", "#ffffff");
+        var accent = neutralMain ? button : primary;
+        root.setProperty("--hero-accent", rgbToHex(luminance(accent) < 0.2 ? mix(accent, WHITE, 0.55) : accent));
+        document.body.classList.add("has-hero");
+      }
     } else {
-      // Dark mode: a lighter version of the club colour so it stays readable
-      var light = luminance(primary) < 0.35 ? hexToRgb(mix(primary, WHITE, 0.45)) : primary;
-      root.setProperty("--violet", rgbToHex(light));
-      root.setProperty("--violet-soft", mix(primary, DARK_BG, 0.7));
-      root.setProperty("--on-violet", "#15121d");
-      root.setProperty("--v3", rgbToHex(light));
-      root.setProperty("--v2", mix(light, DARK_BG, 0.2));
-      root.setProperty("--v1", mix(light, DARK_BG, 0.4));
-      root.setProperty("--btn", rgbToHex(light));
-      root.setProperty("--on-btn", "#15121d");
-      var sec2 = secondColour(primary, hexToRgb(clubColours.button));
-      if (luminance(sec2) < 0.35) sec2 = hexToRgb(mix(sec2, WHITE, 0.45));
+      // Dark mode: the club's own dark background, bright club colours
+      if (home && luminance(home) < 0.06) {
+        root.setProperty("--bg", rgbToHex(home));
+        root.setProperty("--surface", rgbToHex(mix(home, WHITE, 0.06)));
+        root.setProperty("--line", rgbToHex(mix(home, WHITE, 0.18)));
+        root.setProperty("--fg", "#eeeeee");
+        root.setProperty("--muted", "#a8a8ae");
+      }
+      var hiDark = brightForDark(highlight);
+      root.setProperty("--violet", rgbToHex(hiDark));
+      root.setProperty("--on-violet", textOn(hiDark));
+      root.setProperty("--violet-soft", rgbToHex(mix(hiDark, home || DARK_BG, 0.75)));
+      root.setProperty("--chip-border", rgbToHex(hiDark));
+      setVotes(hiDark, home || DARK_BG);
+      var btnDark = brightForDark(button);
+      root.setProperty("--btn", rgbToHex(btnDark));
+      root.setProperty("--on-btn", textOn(btnDark));
+      var sec2 = secondFor(hiDark, brightForDark);
       root.setProperty("--second", rgbToHex(sec2));
-      root.setProperty("--on-second", "#15121d");
+      root.setProperty("--on-second", textOn(sec2));
+      root.setProperty("--second-text", rgbToHex(sec2));
     }
   }
 
