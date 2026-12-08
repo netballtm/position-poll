@@ -7,14 +7,14 @@
 <title>Team Poll</title>
 <meta name="description" content="Your coach wants your say. Takes 1 minute.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Arena Jetz Netball Club">
+<meta property="og:site_name" content="Team Poll">
 <meta property="og:title" content="Team Poll">
 <meta property="og:description" content="Your coach wants your say. Takes 1 minute.">
 <meta property="og:url" content="https://netballtm.github.io/position-poll/vote.html">
 <meta property="og:image" content="https://netballtm.github.io/position-poll/vote-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Arena Jetz team poll">
+<meta property="og:image:alt" content="Team poll: have your say">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
@@ -115,7 +115,7 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
 <body>
 <div class="wrap">
   <header>
-    <span class="eyebrow" id="eyebrow">Arena Jetz</span>
+    <span class="eyebrow" id="eyebrow">Team poll</span>
     <h1 id="title">Team poll</h1>
     <p class="lede" id="lede" hidden></p>
   </header>
@@ -215,11 +215,10 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
   // ---------- SETTINGS ----------
   var SUPABASE_URL = "https://fkwoiaxmmjfegiltawkg.supabase.co";
   var SUPABASE_KEY = "sb_publishable_Vkgec1iLL5QOBNnRNMWqZQ_n6HKD2VL"; // same key as index.html / captain.html
-  var CLUB_NAME = "Arena Jetz";
   // ------------------------------
 
-  // Everything else (poll type, team, season, player list) comes from the
-  // poll's share code in the link: vote.html?p=ABC123
+  // Everything else (club, team, season, poll type, player list) comes from
+  // the poll's share code in the link: vote.html?p=ABC123
 
   var THIRDS = [
     { name: "Attack", pos: ["GS","GA"] },
@@ -285,8 +284,8 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
       return;
     }
 
-    var bits = [CLUB_NAME, poll.team, poll.season].filter(Boolean);
-    $("eyebrow").textContent = bits.join(" · ");
+    var bits = [poll.club, poll.team, poll.season].filter(Boolean);
+    $("eyebrow").textContent = bits.length ? bits.join(" · ") : "Team poll";
 
     if (!poll.is_open) {
       $("title").textContent = poll.poll_type === "captain" ? "Captain vote" : "Position poll";
@@ -305,7 +304,7 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
   var positionBuilt = false;
 
   function setupPosition() {
-    document.title = "Position Poll";
+    document.title = (poll.club ? poll.club + " " : "") + "Position Poll";
     $("title").textContent = "Your positions this season";
     $("lede").textContent = "Tell us where you'd most like to play and your back-up spot. Only the coaches see your answers. Every player still gets fair court time, and this helps us put you where you're happiest.";
     $("lede").hidden = false;
@@ -407,7 +406,7 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
   var captainBuilt = false;
 
   function setupCaptain() {
-    document.title = "Captain Vote";
+    document.title = (poll.club ? poll.club + " " : "") + "Captain Vote";
     $("title").textContent = "Vote for your captain";
     $("lede").textContent = "Give 3 votes to the player you think would make the best captain, 2 votes to your next pick, and 1 vote to your third.";
     $("lede").hidden = false;
