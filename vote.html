@@ -41,6 +41,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body.loading header { visibility: hidden; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
 .wrap { max-width: 640px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top, 0px)) 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 22px; }
@@ -56,7 +57,7 @@ h2 { font-family: var(--display); font-weight: 800; font-size: 30px; line-height
 select, textarea { font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
 textarea { resize: vertical; min-height: 84px; }
 select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
-.btn { border: 0; background: var(--violet); color: var(--on-violet); font: 600 16px var(--body); padding: 14px 18px; border-radius: 10px; cursor: pointer; width: 100%; }
+.btn { border: 0; background: var(--btn, var(--violet)); color: var(--on-btn, var(--on-violet)); font: 600 16px var(--body); padding: 14px 18px; border-radius: 10px; cursor: pointer; width: 100%; }
 .btn:disabled { opacity: .6; cursor: wait; }
 .btn.secondary { background: transparent; color: var(--violet); border: 1px solid var(--violet); width: auto; }
 .error { color: var(--bad); font-size: 14px; margin: 0; }
@@ -73,7 +74,7 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
 .bib { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: .04em; width: 58px; height: 58px; border-radius: 12px 12px 18px 18px; border: 2px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; display: grid; place-items: center; transition: transform .12s; -webkit-tap-highlight-color: transparent; }
 .bib:hover { border-color: var(--violet); }
 .bib[aria-pressed="true"].as-primary { background: var(--violet); border-color: var(--violet); color: var(--on-violet); }
-.bib[aria-pressed="true"].as-secondary { background: var(--second); border-color: var(--second); color: var(--on-violet); }
+.bib[aria-pressed="true"].as-secondary { background: var(--second); border-color: var(--second); color: var(--on-second, var(--on-violet)); }
 .bib:disabled { opacity: .35; cursor: not-allowed; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
@@ -81,7 +82,7 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
 .chip { border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 500 15px var(--body); padding: 9px 15px; border-radius: 999px; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--violet-soft); border-color: var(--violet); }
 .summary { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: .03em; margin: 0; }
-.summary .p { color: var(--violet); } .summary .s { color: var(--second); }
+.summary .p { color: var(--violet); } .summary .s { color: var(--second-text, var(--second)); }
 
 /* Captain vote */
 .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -112,7 +113,7 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
 @media (prefers-reduced-motion: reduce) { .bib { transition: none; } }
 </style>
 </head>
-<body>
+<body class="loading">
 <div class="wrap">
   <header>
     <span class="eyebrow" id="eyebrow">Team poll</span>
@@ -238,6 +239,7 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
   function addOpt(sel, v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
 
   function problem(title, text, canRetry) {
+    document.body.classList.remove("loading");
     $("problem-title").textContent = title;
     $("problem-text").textContent = text;
     $("retry").hidden = !canRetry;
@@ -265,6 +267,99 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
     }
   }
 
+  // ---------- Club colours ----------
+  // Uses the colours from the club's settings in the app. The page's own
+  // purple stays as the fallback if a club hasn't set any.
+  var clubColours = null;
+  var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function hexToRgb(h) {
+    if (!/^#[0-9a-f]{6}$/i.test(h || "")) return null;
+    return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)];
+  }
+  function rgbToHex(c) {
+    return "#" + c.map(function (v) { return Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0"); }).join("");
+  }
+  // amount 0 = colour a, 1 = colour b
+  function mix(a, b, amount) {
+    return rgbToHex([0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * amount; }));
+  }
+  function distance(a, b) {
+    return Math.sqrt([0, 1, 2].reduce(function (t, i) { return t + Math.pow(a[i] - b[i], 2); }, 0));
+  }
+  // Colour for "second position": the club's button colour if it's clearly
+  // different from the main colour, otherwise teal, otherwise orange.
+  function secondColour(primary, button) {
+    var TEAL = [15, 123, 116], ORANGE = [194, 87, 12];
+    if (button && distance(button, primary) > 100) return button;
+    if (distance(TEAL, primary) > 100) return TEAL;
+    return ORANGE;
+  }
+  function luminance(c) {
+    var v = c.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+
+  function paintClubColours() {
+    var root = document.documentElement.style;
+    ["--violet", "--violet-soft", "--on-violet", "--v3", "--v2", "--v1", "--btn", "--on-btn", "--bg", "--second", "--on-second", "--second-text"]
+      .forEach(function (k) { root.removeProperty(k); });
+    if (!clubColours) return;
+
+    var WHITE = [255, 255, 255], DARK_BG = [21, 18, 29], INK = "#1e1a2b";
+    var primary = hexToRgb(clubColours.primary);
+    var button = hexToRgb(clubColours.button) || primary;
+    var lightBg = hexToRgb(clubColours.light_bg);
+    var dark = darkQuery && darkQuery.matches;
+    if (!primary) return;
+
+    if (!dark) {
+      // Very pale primary colours can't be read on a light page: darken them
+      var p = luminance(primary) > 0.45 ? hexToRgb(mix(primary, [0, 0, 0], 0.45)) : primary;
+      root.setProperty("--violet", rgbToHex(p));
+      root.setProperty("--violet-soft", mix(p, WHITE, 0.88));
+      root.setProperty("--on-violet", luminance(p) > 0.5 ? INK : "#ffffff");
+      root.setProperty("--v3", rgbToHex(p));
+      root.setProperty("--v2", mix(p, WHITE, 0.3));
+      root.setProperty("--v1", mix(p, WHITE, 0.55));
+      if (button) {
+        root.setProperty("--btn", rgbToHex(button));
+        root.setProperty("--on-btn", luminance(button) > 0.5 ? INK : "#ffffff");
+      }
+      if (lightBg && luminance(lightBg) > 0.75) root.setProperty("--bg", rgbToHex(lightBg));
+      var sec = secondColour(p, hexToRgb(clubColours.button));
+      root.setProperty("--second", rgbToHex(sec));
+      root.setProperty("--on-second", luminance(sec) > 0.5 ? INK : "#ffffff");
+      // pale colours (e.g. yellow) are too faint as text on white: darken for text only
+      root.setProperty("--second-text", luminance(sec) > 0.4 ? mix(sec, [0, 0, 0], 0.45) : rgbToHex(sec));
+    } else {
+      // Dark mode: a lighter version of the club colour so it stays readable
+      var light = luminance(primary) < 0.35 ? hexToRgb(mix(primary, WHITE, 0.45)) : primary;
+      root.setProperty("--violet", rgbToHex(light));
+      root.setProperty("--violet-soft", mix(primary, DARK_BG, 0.7));
+      root.setProperty("--on-violet", "#15121d");
+      root.setProperty("--v3", rgbToHex(light));
+      root.setProperty("--v2", mix(light, DARK_BG, 0.2));
+      root.setProperty("--v1", mix(light, DARK_BG, 0.4));
+      root.setProperty("--btn", rgbToHex(light));
+      root.setProperty("--on-btn", "#15121d");
+      var sec2 = secondColour(primary, hexToRgb(clubColours.button));
+      if (luminance(sec2) < 0.35) sec2 = hexToRgb(mix(sec2, WHITE, 0.45));
+      root.setProperty("--second", rgbToHex(sec2));
+      root.setProperty("--on-second", "#15121d");
+    }
+  }
+
+  function applyClubColours(colors) {
+    clubColours = colors && hexToRgb(colors.primary) ? colors : null;
+    paintClubColours();
+  }
+  if (darkQuery) {
+    var onScheme = function () { paintClubColours(); };
+    if (darkQuery.addEventListener) darkQuery.addEventListener("change", onScheme);
+    else if (darkQuery.addListener) darkQuery.addListener(onScheme);
+  }
+
   // ---------- Load the poll ----------
   async function load() {
     if (!/^[A-Z0-9]{4,12}$/.test(code)) {
@@ -283,6 +378,9 @@ select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2p
       problem("This poll can't be found", "The link might be old or mistyped. Ask your coach for the latest link.", false);
       return;
     }
+
+    applyClubColours(poll.colors);
+    document.body.classList.remove("loading");
 
     var bits = [poll.club, poll.team, poll.season].filter(Boolean);
     $("eyebrow").textContent = bits.length ? bits.join(" · ") : "Team poll";
